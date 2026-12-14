@@ -1449,7 +1449,7 @@ function stopData() {
 /* sign-in screen */
 const AUTH = {
   in: {h: 'Sign in to Notch', p: 'Your timetable, tasks and notes are saved to your account, so they are the same on your laptop and your phone.', b: 'Sign in', pw: 'current-password'},
-  up: {h: 'Create your account', p: 'You get an email with a link to confirm the address. Open it, then sign in here.', b: 'Create account', pw: 'new-password'},
+  up: {h: 'Create your account', p: 'Use an email you can open. If you ever forget your password, the reset link goes there.', b: 'Create account', pw: 'new-password'},
   forgot: {h: 'Reset your password', p: 'Enter your email and you get a link to choose a new password.', b: 'Send reset link', pw: ''},
   reset: {h: 'Choose a new password', p: 'You opened a password reset link. Pick a new password to finish signing in.', b: 'Save new password', pw: 'new-password'}
 };
@@ -1467,11 +1467,14 @@ function paintAuth(msg, ok) {
 }
 function authMsg(e) {
   const s = String((e && e.message) || '') + ' ' + String((e && e.code) || '');
+  // say what did not happen, so an email limit never reads as "you were sent too many emails"
+  const lost = authMode === 'up' ? 'your account wasn\'t created' : authMode === 'forgot' ? 'the reset link wasn\'t sent' : 'nothing was sent';
   if (/invalid login credentials|invalid_credentials/i.test(s)) return 'That email and password don\'t match. Try again, or reset your password.';
   if (/email not confirmed|email_not_confirmed/i.test(s)) return 'Confirm your email first: open the link we sent you, then sign in.';
-  if (/already registered|user_already_exists/i.test(s)) return 'There is already an account with this email. Sign in instead.';
-  if (/not authorized|email_address_not_authorized/i.test(s)) return 'For now the database can only send emails to the address on your Supabase account. Use that email.';
-  if (/rate limit|over_email_send_rate_limit|429/i.test(s)) return 'Too many emails were sent. Wait an hour, then try again.';
+  if (/already registered|user_already_exists|email_exists/i.test(s)) return 'There is already an account with this email. Sign in instead.';
+  if (/not authorized|email_address_not_authorized/i.test(s)) return `Notch can't send emails to this address yet, so ${lost}.`;
+  if (/over_email_send_rate_limit|email rate limit/i.test(s)) return `Notch has sent all the emails it can this hour, so ${lost}. Try again in an hour.`;
+  if (/rate limit|429/i.test(s)) return 'Too many tries in a short time. Wait a few minutes, then try again.';
   if (/weak_password|at least 6|password should be/i.test(s)) return 'Use a password with at least 6 characters.';
   if (/fetch|network/i.test(s)) return 'Could not reach the database. Check your internet connection.';
   return (e && e.message) || 'Something went wrong. Try again.';
@@ -1486,7 +1489,9 @@ async function authSubmit(e) {
     else if (authMode === 'up') {
       const {data, error} = await sb.auth.signUp({email, password: pw, options: {emailRedirectTo: SITE}});
       if (error) throw error;
-      if (!data.session) { authMode = 'in'; paintAuth(`Check ${email} for a confirmation link. Open it, then sign in here.`, true); }
+      // with "Confirm email" off in Supabase, the new account is signed in straight away and no email is sent
+      if (data.session) toast('Account created');
+      else { authMode = 'in'; paintAuth(`Check ${email} for a confirmation link. Open it, then sign in here.`, true); }
     } else if (authMode === 'forgot') {
       const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: SITE});
       if (error) throw error;
