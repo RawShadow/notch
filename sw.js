@@ -1,9 +1,13 @@
-// Lets the planner install as an app and show reminders. Pages always load fresh from the network;
+// Lets Notch install as an app and show reminders. Pages always load fresh from the network;
 // the last copy is only used when you're offline.
-const CACHE = 'study-planner-v1';
+const CACHE = 'notch-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
 
 self.addEventListener('fetch', e => {
   const req = e.request;

@@ -1,6 +1,6 @@
-# Study planner
+# Notch
 
-A personal study planner that runs in the browser on a laptop or phone:
+Notch is a personal study planner that runs in the browser on a laptop or phone. The name comes from the notches of a tally: four strokes and a slash for every five things done.
 
 - **Timetable**: add each class once with its days and times; it repeats every week. Exams and one-off sessions too.
 - **To-do**: tasks for today, this week or this month, with progress, streaks and a focus timer.
